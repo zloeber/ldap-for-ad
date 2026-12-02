@@ -323,7 +323,7 @@ Describe 'New-LdapADTopologyReport' {
             $html | Should -Match 'FSMO: SM DNM PDC RID IM-D'
             $html | Should -Match 'orphaned'
             $html | Should -Match 'replication-conflict \(CNF\)'
-            $html | Should -Match 'defined in more than one place'
+            $html | Should -Match 'stored in more than one directory partition'
             $html | Should -Match 'belong to no site link'
             $html | Should -Match 'replication connection\(s\) are disabled'
             $html | Should -Match 'Branch2, Branch3, Empty'
