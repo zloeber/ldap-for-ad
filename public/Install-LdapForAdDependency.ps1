@@ -5,9 +5,12 @@ function Install-LdapForAdDependency {
         [string]$Version = 'latest',
 
         [Parameter()]
-        [switch]$Force
+        [switch]$Force,
+
+        [Parameter()]
+        [string[]]$RuntimeIds = (Get-LdapForAdSupportedRuntimeIds)
     )
 
     $modulePath = Split-Path -Parent -Path $PSScriptRoot
-    Install-LdapForAdNovellAssembly -ModulePath $modulePath -Version $Version -Force:$Force
+    Install-LdapForAdNovellAssembly -ModulePath $modulePath -Version $Version -Force:$Force -RuntimeIds $RuntimeIds
 }

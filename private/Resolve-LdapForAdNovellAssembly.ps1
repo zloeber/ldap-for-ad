@@ -7,6 +7,20 @@ function Get-LdapForAdRuntimeId {
     "$os-$arch"
 }
 
+function Get-LdapForAdSupportedRuntimeIds {
+    [CmdletBinding()]
+    param()
+
+    @(
+        'win-x64',
+        'win-arm64',
+        'linux-x64',
+        'linux-arm64',
+        'osx-x64',
+        'osx-arm64'
+    )
+}
+
 function Install-LdapForAdNovellAssembly {
     [CmdletBinding()]
     param(
@@ -17,7 +31,10 @@ function Install-LdapForAdNovellAssembly {
         [string]$Version = 'latest',
 
         [Parameter()]
-        [switch]$Force
+        [switch]$Force,
+
+        [Parameter()]
+        [string[]]$RuntimeIds = (Get-LdapForAdSupportedRuntimeIds)
     )
 
     $libRoot = Join-Path $ModulePath 'lib'
@@ -25,15 +42,17 @@ function Install-LdapForAdNovellAssembly {
         New-Item -Path $libRoot -ItemType Directory -Force | Out-Null
     }
 
-    $runtimeId = Get-LdapForAdRuntimeId
-    $runtimeLib = Join-Path $libRoot $runtimeId
-    if (-not (Test-Path $runtimeLib)) {
-        New-Item -Path $runtimeLib -ItemType Directory -Force | Out-Null
+    $genericAssemblyPath = Join-Path $libRoot 'Novell.Directory.Ldap.NETStandard.dll'
+    $runtimeAssemblyPaths = foreach ($runtimeId in $RuntimeIds) {
+        $runtimeLib = Join-Path $libRoot $runtimeId
+        if (-not (Test-Path $runtimeLib)) {
+            New-Item -Path $runtimeLib -ItemType Directory -Force | Out-Null
+        }
+        Join-Path $runtimeLib 'Novell.Directory.Ldap.NETStandard.dll'
     }
 
-    $genericAssemblyPath = Join-Path $libRoot 'Novell.Directory.Ldap.NETStandard.dll'
-    $runtimeAssemblyPath = Join-Path $runtimeLib 'Novell.Directory.Ldap.NETStandard.dll'
-    if (-not $Force -and (Test-Path $genericAssemblyPath)) {
+    $allPresent = (Test-Path $genericAssemblyPath) -and (@($runtimeAssemblyPaths | Where-Object { Test-Path $_ }).Count -eq $runtimeAssemblyPaths.Count)
+    if (-not $Force -and $allPresent) {
         return $genericAssemblyPath
     }
 
@@ -63,7 +82,9 @@ function Install-LdapForAdNovellAssembly {
         }
 
         Copy-Item -Path $candidate -Destination $genericAssemblyPath -Force
-        Copy-Item -Path $candidate -Destination $runtimeAssemblyPath -Force
+        foreach ($runtimeAssemblyPath in $runtimeAssemblyPaths) {
+            Copy-Item -Path $candidate -Destination $runtimeAssemblyPath -Force
+        }
     }
     finally {
         if (Test-Path $tempRoot) {
@@ -96,5 +117,5 @@ function Resolve-LdapForAdNovellAssemblyPath {
         return Install-LdapForAdNovellAssembly -ModulePath $ModulePath
     }
 
-    throw 'Novell.Directory.Ldap.NETStandard.dll was not found. Run Install-LdapForAdDependency to install it.'
+    throw "Novell.Directory.Ldap.NETStandard.dll was not found for runtime '$runtimeId'. Run Install-LdapForAdDependency to install baked runtime assemblies."
 }

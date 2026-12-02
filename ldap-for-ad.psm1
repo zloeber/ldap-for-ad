@@ -3,7 +3,7 @@ $modulePath = Split-Path -Parent -Path $MyInvocation.MyCommand.Path
 . (Join-Path $modulePath 'private/Resolve-LdapForAdNovellAssembly.ps1')
 
 if (-not ('Novell.Directory.Ldap.LdapConnection' -as [type])) {
-    $novellAssemblyPath = Resolve-LdapForAdNovellAssemblyPath -ModulePath $modulePath -InstallIfMissing
+    $novellAssemblyPath = Resolve-LdapForAdNovellAssemblyPath -ModulePath $modulePath
     Add-Type -Path $novellAssemblyPath
 }
 
