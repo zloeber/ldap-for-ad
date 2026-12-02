@@ -24,9 +24,18 @@ function ConvertTo-LdapADAssetReportHtml {
     .PARAMETER Title
     Page heading and document title.
 
+    .PARAMETER CountsOnly
+    Leave out every per-account value (logon names, display names, distinguished
+    names). Risk lists become a table of counts, privileged groups gain per-flag
+    count columns, and the privileged member table is omitted. Use this for a
+    report that will be shared or published.
+
     .EXAMPLE
     $report = New-LdapADAssetReport -Connection $conn -IncludeUsers
     ConvertTo-LdapADAssetReportHtml -Report $report -Path ./ad-report.html
+
+    .EXAMPLE
+    ConvertTo-LdapADAssetReportHtml -Report $report -CountsOnly -Path ./ad-report-public.html
     #>
     [CmdletBinding()]
     [OutputType([string])]
@@ -46,7 +55,10 @@ function ConvertTo-LdapADAssetReportHtml {
         [int]$OldPasswordDays = 365,
 
         [Parameter()]
-        [string]$Title = 'Active Directory asset report'
+        [string]$Title = 'Active Directory asset report',
+
+        [Parameter()]
+        [switch]$CountsOnly
     )
 
     process {
@@ -113,7 +125,12 @@ function ConvertTo-LdapADAssetReportHtml {
         [void]$body.Append('<h2>User statistics</h2>')
         [void]$body.Append((New-LdapHtmlTable -Header 'Metric', 'Count', '% of users', '' -Row $userRows))
 
-        if ($hasUsers) {
+        if ($hasUsers -and $CountsOnly) {
+            [void]$body.Append('<h2>Risk findings (enabled accounts)</h2>')
+            $countRows = foreach ($key in $risk.Keys) { , @($key, @{ Text = @($risk[$key]).Count; Class = 'n' }) }
+            [void]$body.Append((New-LdapHtmlTable -Header 'Finding', 'Enabled accounts' -Row $countRows))
+        }
+        elseif ($hasUsers) {
             [void]$body.Append('<h2>Risk findings (enabled accounts)</h2>')
             foreach ($key in $risk.Keys) {
                 $rows = @($risk[$key])
@@ -135,27 +152,49 @@ function ConvertTo-LdapADAssetReportHtml {
         [void]$body.Append('<h2>Group statistics</h2>')
         [void]$body.Append((New-LdapHtmlTable -Header 'Type', 'Count' -Row $groupRows))
 
+        function Get-MemberFlag([object]$m) {
+            $f = @()
+            if ($m.PasswordNotRequired) { $f += 'pwd not required' }
+            if ($m.PasswordReversible) { $f += 'reversible' }
+            if ($m.PasswordDoesNotExpire) { $f += 'never expires' }
+            if ($null -ne $m.PasswordAgeDays -and [int]$m.PasswordAgeDays -ge $OldPasswordDays) { $f += "pwd ${OldPasswordDays}d+" }
+            if (-not $m.LastLogonDate) { $f += 'never logged on' }
+            elseif (($now - [datetime]$m.LastLogonDate).TotalDays -ge $StaleDays) { $f += "stale ${StaleDays}d+" }
+            $f
+        }
+        $flagNames = 'pwd not required', 'reversible', 'never expires', "pwd ${OldPasswordDays}d+", 'never logged on', "stale ${StaleDays}d+"
+
         $privRows = foreach ($g in @($Report.PrivilegedGroupStatistics)) {
-            $resolved = @($privMembers | Where-Object GroupName -EQ $g.GroupName).Count
+            $groupMembers = @($privMembers | Where-Object GroupName -EQ $g.GroupName)
+            $resolved = $groupMembers.Count
             $nonUser = [int]$g.MemberCount - $resolved
             $found = if ($g.Found) { @{ Text = 'yes' } } else { @{ Html = New-LdapHtmlFlag -Text 'not found' } }
-            , @($g.GroupName, $found, @{ Text = $g.MemberCount; Class = 'n' }, @{ Text = $resolved; Class = 'n' }, @{ Text = $nonUser; Class = 'n' })
+            $row = @($g.GroupName, $found, @{ Text = $g.MemberCount; Class = 'n' }, @{ Text = $resolved; Class = 'n' }, @{ Text = $nonUser; Class = 'n' })
+            if ($CountsOnly) {
+                $memberFlags = @(foreach ($m in $groupMembers) { , @(Get-MemberFlag $m) })
+                foreach ($fn in $flagNames) { $row += @{ Text = @($memberFlags | Where-Object { $_ -contains $fn }).Count; Class = 'n' } }
+            }
+            , $row
         }
+        $privHeader = @('Group', 'Found', 'Direct members', 'Resolved user members', 'Non-user members (nested groups, computers, FSPs)')
+        if ($CountsOnly) { $privHeader += $flagNames | ForEach-Object { "Users: $_" } }
         [void]$body.Append('<h2>Privileged groups</h2>')
-        [void]$body.Append((New-LdapHtmlTable -Header 'Group', 'Found', 'Direct members', 'Resolved user members', 'Non-user members (nested groups, computers, FSPs)' -Row $privRows))
+        [void]$body.Append((New-LdapHtmlTable -Header $privHeader -Row $privRows))
 
-        $memberRows = foreach ($m in ($privMembers | Sort-Object GroupName, LogonId)) {
-            $flags = @()
-            if ($m.PasswordNotRequired) { $flags += New-LdapHtmlFlag -Text 'pwd not required' -Level bad }
-            if ($m.PasswordReversible) { $flags += New-LdapHtmlFlag -Text 'reversible' -Level bad }
-            if ($m.PasswordDoesNotExpire) { $flags += New-LdapHtmlFlag -Text 'never expires' }
-            if ($null -ne $m.PasswordAgeDays -and [int]$m.PasswordAgeDays -ge $OldPasswordDays) { $flags += New-LdapHtmlFlag -Text "pwd ${OldPasswordDays}d+" }
-            if (-not $m.LastLogonDate) { $flags += New-LdapHtmlFlag -Text 'never logged on' }
-            elseif (($now - [datetime]$m.LastLogonDate).TotalDays -ge $StaleDays) { $flags += New-LdapHtmlFlag -Text "stale ${StaleDays}d+" }
-            , @($m.GroupName, $m.LogonId, $m.Name, @{ Text = $m.PasswordAgeDays; Class = 'n' }, (Get-DateText $m.LastLogonDate), @{ Html = ($flags -join '') }, @{ Text = $m.DistinguishedName; Class = 'dn' })
+        if ($CountsOnly) {
+            [void]$body.Append("<h2>Privileged group members (direct user members)</h2><p class='meta'>Per-account detail omitted (<code>-CountsOnly</code>). The flag counts are in the table above.</p>")
         }
-        [void]$body.Append("<h2>Privileged group members (direct user members)</h2><input class='f' placeholder='Filter...' oninput=`"flt(this,'pm')`">")
-        [void]$body.Append((New-LdapHtmlTable -Id 'pm' -Sortable -Header 'Group', 'Logon', 'Name', 'Pwd age (d)', 'Last logon', 'Flags', 'Distinguished name' -Row $memberRows))
+        else {
+            $badFlags = 'pwd not required', 'reversible'
+            $memberRows = foreach ($m in ($privMembers | Sort-Object GroupName, LogonId)) {
+                $flags = foreach ($fn in @(Get-MemberFlag $m)) {
+                    if ($badFlags -contains $fn) { New-LdapHtmlFlag -Text $fn -Level bad } else { New-LdapHtmlFlag -Text $fn }
+                }
+                , @($m.GroupName, $m.LogonId, $m.Name, @{ Text = $m.PasswordAgeDays; Class = 'n' }, (Get-DateText $m.LastLogonDate), @{ Html = (@($flags) -join '') }, @{ Text = $m.DistinguishedName; Class = 'dn' })
+            }
+            [void]$body.Append("<h2>Privileged group members (direct user members)</h2><input class='f' placeholder='Filter...' oninput=`"flt(this,'pm')`">")
+            [void]$body.Append((New-LdapHtmlTable -Id 'pm' -Sortable -Header 'Group', 'Logon', 'Name', 'Pwd age (d)', 'Last logon', 'Flags', 'Distinguished name' -Row $memberRows))
+        }
 
         [void]$body.Append(@"
 <h2>Caveats (how to read this)</h2><ul class='cav'>

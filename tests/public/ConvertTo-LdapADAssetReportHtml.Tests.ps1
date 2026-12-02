@@ -90,4 +90,24 @@ Describe 'ConvertTo-LdapADAssetReportHtml' {
     It 'rejects objects that are not an asset report' {
         { ConvertTo-LdapADAssetReportHtml -Report ([pscustomobject]@{ a = 1 }) } | Should -Throw '*missing*'
     }
+
+    It 'omits every per-account value with -CountsOnly' {
+        $withUsers = $script:Report.PSObject.Copy()
+        Add-Member -InputObject $withUsers -MemberType NoteProperty -Name Users -Value $script:Users
+        $html = ConvertTo-LdapADAssetReportHtml -Report $withUsers -CountsOnly
+        foreach ($u in $script:Users) {
+            $html | Should -Not -Match ([regex]::Escape([System.Net.WebUtility]::HtmlEncode($u.SamAccountName)))
+            $html | Should -Not -Match ([regex]::Escape([System.Net.WebUtility]::HtmlEncode($u.DistinguishedName)))
+        }
+        $html | Should -Not -Match 'User carol'
+        $html | Should -Not -Match "id='pm'"
+        $html | Should -Match 'Per-account detail omitted'
+        $html | Should -Match "<td>Never logged on \(enabled\)</td><td class='n'>1</td>"
+    }
+
+    It 'counts privileged member flags per group with -CountsOnly' {
+        $html = ConvertTo-LdapADAssetReportHtml -Report $script:Report -CountsOnly
+        $html | Should -Match "<td>Domain Admins</td><td>yes</td><td class='n'>2</td><td class='n'>1</td><td class='n'>1</td><td class='n'>1</td><td class='n'>0</td><td class='n'>1</td><td class='n'>1</td><td class='n'>1</td><td class='n'>0</td>"
+        $html | Should -Not -Match 'carol'
+    }
 }
