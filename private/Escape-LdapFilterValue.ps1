@@ -9,7 +9,7 @@ function Escape-LdapFilterValue {
     $escaped = $escaped.Replace('*', '\2a')
     $escaped = $escaped.Replace('(', '\28')
     $escaped = $escaped.Replace(')', '\29')
-    $escaped = $escaped.Replace([char]0, '\00')
+    $escaped = $escaped.Replace([string][char]0, '\00')
 
     $escaped
 }

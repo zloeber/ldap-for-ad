@@ -36,55 +36,44 @@ function Invoke-LdapQuery {
     $Cons.MaxResults = 0
     $Connection.Constraints = $Cons
     
+    $Token = [System.Threading.CancellationToken]::None
+    $LDAPEntries = @()
+
     try {
-        $PagedResults = [Novell.Directory.Ldap.SimplePagedResultsControlHandler]::new($Connection)
-        $SearchOptions = [Novell.Directory.Ldap.SearchOptions]::new($BaseDN, $Scope, $Filter, $AttribFilter, $false, $Cons)
-        $Results = $PagedResults.SearchWithSimplePaging($SearchOptions, $PageSize)
+        if ([int]$Scope -eq [Novell.Directory.Ldap.LdapConnection]::ScopeBase) {
+            # Active Directory rejects the paged-results control on a base search
+            # (notably the rootDSE), so use a plain search for base scope.
+            $SearchResults = Wait-LdapTask -PassThru ($Connection.SearchAsync($BaseDN, [int]$Scope, $Filter, $AttribFilter, $false, $Token))
+            while (Wait-LdapTask -PassThru ($SearchResults.HasMoreAsync($Token))) {
+                $LDAPEntries += Wait-LdapTask -PassThru ($SearchResults.NextAsync($Token))
+            }
+        }
+        else {
+            $PagedResults = [Novell.Directory.Ldap.SimplePagedResultsControlHandler]::new($Connection)
+            $SearchOptions = [Novell.Directory.Ldap.SearchOptions]::new($BaseDN, [int]$Scope, $Filter, $AttribFilter, $false, $Cons)
+            $Results = Wait-LdapTask -PassThru ($PagedResults.SearchWithSimplePagingAsync($SearchOptions, $PageSize, $Token))
+            if ($Results) {
+                $LDAPEntries += $Results
+            }
+        }
     }
     catch {
         throw "LDAP query failed for filter '$Filter'. $($_.Exception.Message)"
     }
 
-    $LDAPEntries = @()
-
-    Write-Verbose "LDAP Results: $($Results.count)"
-    if ($Results) {
-        Write-Verbose "LDAP Entries Found: $($Results.Count)"
-        $LDAPEntries += $Results
-    }
+    Write-Verbose "LDAP Entries Found: $($LDAPEntries.Count)"
 
     if ($Raw) {
         Write-Verbose "LDAP Results: $($LDAPEntries.count)"
         return $LDAPEntries
     }
     else {
-        $FinalResults = @()
         if ($Attributes.Count -eq 0 -and $LDAPEntries.Count -gt 0) {
-            $Attributes = [String[]]$LDAPEntries[0].getAttributeSet().Keys
+            $Attributes = [String[]]@($LDAPEntries[0].GetAttributeSet().Keys)
         }
-        foreach ($ldapEntry in $LDAPEntries) {
-            $ldapdata = New-Object PSObject
-            # Access the properties of each search result
-            Add-Member -InputObject $ldapdata -MemberType:NoteProperty -Name 'dn' -Value $ldapEntry.DN
-            foreach ($attribute in $Attributes) {
-                try {
-                    $thisAttrib = $ldapEntry.getAttribute($attribute)
-                }
-                catch {
-                    $thisAttrib = $null
-                }
-                if ($null -eq $thisAttrib) {
-                    Add-Member -InputObject $ldapdata -MemberType:NoteProperty -Name $attribute -Value $null
-                } 
-                elseif ($thisAttrib.StringValueArray.Count -gt 1) {
-                    Add-Member -InputObject $ldapdata -MemberType:NoteProperty -Name $thisAttrib.Name -Value $thisAttrib.StringValueArray
-                } 
-                else {
-                    Add-Member -InputObject $ldapdata -MemberType:NoteProperty -Name $thisAttrib.Name -Value $thisAttrib.StringValue
-                }
-            }
-            $FinalResults += $ldapdata
-        }
+        $FinalResults = @(foreach ($ldapEntry in $LDAPEntries) {
+                ConvertFrom-LdapEntry -Entry $ldapEntry -Attributes $Attributes
+            })
         Write-Verbose "LDAP Results: $($FinalResults.count)"
         return $FinalResults
     }

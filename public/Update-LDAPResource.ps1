@@ -50,7 +50,7 @@ function Update-LdapResource {
 
             try {
                 $mods = [Novell.Directory.Ldap.LdapModification[]]$AttributeSet
-                $Connection.Modify($Container, $mods)
+                Wait-LdapTask ($Connection.ModifyAsync($Container, $mods, [System.Threading.CancellationToken]::None))
                 Write-Verbose "Successfully updated LDAP entry [ $($Container) ]"
             }
             catch {

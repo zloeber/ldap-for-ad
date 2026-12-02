@@ -118,7 +118,7 @@ function New-LdapADAssetReport {
 
     foreach ($group in $groups) {
         $dn = [string]$group.dn
-        if ($dn -like 'CN=Builtin,*') {
+        if ($dn -like '*,CN=Builtin,*') {
             $groupStats.BuiltIn++
         }
 

@@ -47,7 +47,7 @@ function Enable-LdapADAccount {
             $ldapModification = [Novell.Directory.Ldap.LdapModification]::new([Novell.Directory.Ldap.LdapModification]::REPLACE, $ldapAttribute)
 
             try {
-                $Connection.Modify($userDn, $ldapModification)
+                Wait-LdapTask ($Connection.ModifyAsync($userDn, $ldapModification, [System.Threading.CancellationToken]::None))
             }
             catch {
                 throw "Failed to enable account '$Account'. $($_.Exception.Message)"
