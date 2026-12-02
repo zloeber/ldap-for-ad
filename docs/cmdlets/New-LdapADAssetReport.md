@@ -2,7 +2,7 @@
 
 ## Synopsis
 
-New-LdapADAssetReport [-Connection] <LdapConnection> [[-BaseDN] <string>] [[-PrivilegedGroups] <string[]>] [[-ExportAllUsersCsvPath] <string>] [[-ExportPrivilegedUsersCsvPath] <string>] [<CommonParameters>]
+New-LdapADAssetReport [-Connection] <LdapConnection> [[-BaseDN] <string>] [[-PrivilegedGroups] <string[]>] [[-ExportAllUsersCsvPath] <string>] [[-ExportPrivilegedUsersCsvPath] <string>] [-IncludeUsers] [<CommonParameters>]
 
 ## Parameters
 
@@ -13,6 +13,7 @@ New-LdapADAssetReport [-Connection] <LdapConnection> [[-BaseDN] <string>] [[-Pri
 - -ErrorVariable ($typeName) - optional
 - -ExportAllUsersCsvPath ($typeName) - optional
 - -ExportPrivilegedUsersCsvPath ($typeName) - optional
+- -IncludeUsers ($typeName) - optional
 - -InformationAction ($typeName) - optional
 - -InformationVariable ($typeName) - optional
 - -OutBuffer ($typeName) - optional
