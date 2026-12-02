@@ -66,4 +66,23 @@ ConvertTo-LdapADAssetReportHtml -Report $report -Path ./ad-report.html -StaleDay
 
 The page is self-contained (inline CSS/JS) and every value is HTML-encoded. Without `-IncludeUsers` the per-account risk lists are omitted.
 
+## Generate a topology report
+
+```powershell
+$topology = New-LdapADTopologyReport -Connection $connection -IncludeDnsRecords
+ConvertTo-LdapADTopologyReportHtml -Report $topology -Path ./ad-topology.html | Out-Null
+$topology | ConvertTo-Json -Depth 8 | Set-Content ./ad-topology.json   # re-render later from JSON
+```
+
+The topology report covers:
+
+- FSMO roles, each mapped to its owning domain controller and site; owners that point at a deleted DSA are flagged as orphaned.
+- A sites-and-services diagram with an expandable section per site (subnets, domain controllers, links).
+- Site links, the inter-site replication matrix and every replication connection.
+- Trusts, plus forest and domain functional levels.
+- AD-integrated DNS zones from all three partitions, decoded from `dnsRecord`/`dnsProperty`, including policy zone scopes and replication-conflict copies.
+- Server operating-system lifecycle and delegation/LAPS hygiene.
+
+It reads with ordinary authenticated-user rights.
+
 The module uses the async-only Novell.Directory.Ldap.NETStandard 4.x API; run `Invoke-Pester -Path ./tests` to check the API contract without an LDAP server.

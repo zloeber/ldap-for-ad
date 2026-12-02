@@ -170,13 +170,14 @@ function New-LdapHtmlDocument {
     Wraps body markup in a complete self-contained HTML document.
 
     .DESCRIPTION
-    -Title and -Meta are encoded; -MetaHtml and -Body are raw, caller-encoded HTML.
+    -Title and -Meta are encoded; -MetaHtml, -Style and -Body are raw, caller-supplied markup.
     #>
     [CmdletBinding()]
     [OutputType([string])]
     param(
         [Parameter(Mandatory = $true)][string]$Title,
         [Parameter()][string]$MetaHtml = '',
+        [Parameter()][string]$Style = '',
         [Parameter(Mandatory = $true)][string]$Body
     )
 
@@ -185,6 +186,7 @@ function New-LdapHtmlDocument {
 <title>$(ConvertTo-LdapHtmlText $Title)</title>
 <style>
 $(Get-LdapHtmlStyle)
+$Style
 </style></head><body>
 <h1>$(ConvertTo-LdapHtmlText $Title)</h1>
 <div class='meta'>$MetaHtml</div>
