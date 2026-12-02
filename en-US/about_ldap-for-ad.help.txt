@@ -1,0 +1,9 @@
+PSTOPIC
+    about_ldap-for-ad
+
+SHORT DESCRIPTION
+    Lightweight LDAP helpers for Active Directory and ADCS wrappers
+
+LONG DESCRIPTION
+    ldap-for-ad provides Novell LDAP-based query/update helpers and wrapper commands
+    around common ADCSAdministration cmdlets.

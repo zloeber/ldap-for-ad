@@ -1,0 +1,37 @@
+version: '3'
+
+tasks:
+  tools:
+    desc: Install local toolchain from .mise.toml
+    cmds:
+      - mise install
+
+  test:
+    desc: Run module tests with Pester
+    cmds:
+      - pwsh -NoLogo -NoProfile -Command "Invoke-Pester -Path ./tests"
+
+  lint:
+    desc: Run PSScriptAnalyzer lint checks
+    cmds:
+      - pwsh -NoLogo -NoProfile -File ./scripts/Test-Lint.ps1
+
+  format-check:
+    desc: Verify PowerShell formatting
+    cmds:
+      - pwsh -NoLogo -NoProfile -File ./scripts/Test-Formatting.ps1
+
+  docs:
+    desc: Generate markdown docs for GitHub Pages
+    cmds:
+      - pwsh -NoLogo -NoProfile -File ./scripts/Generate-Docs.ps1
+
+  deps:
+    desc: Install or update module dependencies
+    cmds:
+      - pwsh -NoLogo -NoProfile -Command "Import-Module ./ldap-for-ad.psd1 -Force; Install-LdapForAdDependency -Version latest -Force"
+
+  import:
+    desc: Import module and list exported commands
+    cmds:
+      - pwsh -NoLogo -NoProfile -Command "Import-Module ./ldap-for-ad.psd1 -Force; Get-Command -Module ldap-for-ad | Select-Object Name"

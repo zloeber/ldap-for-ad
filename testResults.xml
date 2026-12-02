@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<test-results xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="nunit_schema_2.5.xsd" name="Pester" total="1" errors="0" failures="0" not-run="0" inconclusive="0" ignored="0" skipped="0" invalid="0" date="2026-12-02" time="09:01:50">
+  <environment cwd="/home/zloeber/Work-Projects/ldap-for-ad" nunit-version="2.5.8.0" clr-version="11.0.0" platform="Linux" user-domain="" os-version="6.14.0-37-generic" user="zloeber" machine-name="linbox5" />
+  <culture-info current-culture="en-US" current-uiculture="en-US" />
+  <test-suite type="TestFixture" name="Pester" executed="True" result="Success" success="True" time="0.294" asserts="0" description="Pester">
+    <results>
+      <test-suite type="TestFixture" name="/home/zloeber/Work-Projects/ldap-for-ad/tests/public/Module.Tests.ps1" executed="True" result="Success" success="True" time="0.294" asserts="0" description="/home/zloeber/Work-Projects/ldap-for-ad/tests/public/Module.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="ldap-for-ad module" executed="True" result="Success" success="True" time="0.1125" asserts="0" description="ldap-for-ad module">
+            <results>
+              <test-case description="imports and exposes core LDAP commands" name="ldap-for-ad module.imports and exposes core LDAP commands" time="0.0972" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+    </results>
+  </test-suite>
+</test-results>

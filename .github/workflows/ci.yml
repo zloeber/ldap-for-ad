@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PowerShell modules
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -SkipPublisherCheck
+
+      - name: Import module
+        shell: pwsh
+        run: |
+          Import-Module ./ldap-for-ad.psd1 -Force
+          Get-Command -Module ldap-for-ad | Select-Object Name | Format-Table -AutoSize
+
+      - name: Lint (PSScriptAnalyzer)
+        shell: pwsh
+        run: ./scripts/Test-Lint.ps1
+
+      - name: Formatting check
+        shell: pwsh
+        run: ./scripts/Test-Formatting.ps1
+
+      - name: Unit tests (Pester)
+        shell: pwsh
+        run: Invoke-Pester -Path ./tests -CI
