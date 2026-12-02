@@ -24,7 +24,10 @@ function New-LdapADAssetReport {
         [string]$ExportAllUsersCsvPath,
 
         [Parameter()]
-        [string]$ExportPrivilegedUsersCsvPath
+        [string]$ExportPrivilegedUsersCsvPath,
+
+        [Parameter()]
+        [switch]$IncludeUsers
     )
 
     $context = Resolve-LdapDirectoryContext -Connection $Connection
@@ -105,6 +108,8 @@ function New-LdapADAssetReport {
         }
     }
 
+    $allUsersNormalized = @($allUsersNormalized)
+
     $groupStats = [ordered]@{
         TotalGroups             = $groups.Count
         BuiltIn                 = 0
@@ -118,7 +123,7 @@ function New-LdapADAssetReport {
 
     foreach ($group in $groups) {
         $dn = [string]$group.dn
-        if ($dn -like 'CN=Builtin,*') {
+        if ($dn -like '*,CN=Builtin,*') {
             $groupStats.BuiltIn++
         }
 
@@ -200,7 +205,7 @@ function New-LdapADAssetReport {
         $privilegedUsers | Export-Csv -Path $ExportPrivilegedUsersCsvPath -NoTypeInformation -Encoding UTF8
     }
 
-    [pscustomobject]@{
+    $report = [pscustomobject]@{
         ReportType                = 'Domain'
         GeneratedAt               = $now
         BaseDN                    = $BaseDN
@@ -220,5 +225,9 @@ function New-LdapADAssetReport {
         PrivilegedGroupStatistics = $privilegedGroupStats
         PrivilegedGroupMembers    = $privilegedUsers
     }
-}
+    if ($IncludeUsers) {
+        Add-Member -InputObject $report -MemberType NoteProperty -Name Users -Value $allUsersNormalized
+    }
 
+    $report
+}

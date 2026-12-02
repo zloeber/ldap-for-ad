@@ -26,7 +26,7 @@ function Update-LdapGroupMembers {
         $GroupDN = (Get-LDAPGroup -Name $Group -Connection $Connection).dn
         if ($null -ne $GroupDN) {
             try {
-                $Connection.Modify($GroupDN, $ldapModification) | Out-Null
+                Wait-LdapTask ($Connection.ModifyAsync($GroupDN, $ldapModification, [System.Threading.CancellationToken]::None))
                 Write-Verbose "Added user '$Account' to group '$Group'."
             }
             catch {

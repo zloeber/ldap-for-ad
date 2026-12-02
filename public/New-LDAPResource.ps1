@@ -32,7 +32,7 @@ function New-LdapResource {
 
         try {
             $LdapEntry = [Novell.Directory.Ldap.LdapEntry]::new($Container, $AttributeSet)
-            $Connection.Add($LdapEntry)
+            Wait-LdapTask ($Connection.AddAsync($LdapEntry, [System.Threading.CancellationToken]::None))
             Write-Verbose "Added LDAP entry: $Container"
         }
         catch {

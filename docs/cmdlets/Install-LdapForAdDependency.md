@@ -2,7 +2,7 @@
 
 ## Synopsis
 
-Install-LdapForAdDependency [[-Version] <string>] [-Force] [<CommonParameters>]
+Install-LdapForAdDependency [[-Version] <string>] [[-RuntimeIds] <string[]>] [-Force] [<CommonParameters>]
 
 ## Parameters
 
@@ -16,6 +16,7 @@ Install-LdapForAdDependency [[-Version] <string>] [-Force] [<CommonParameters>]
 - -OutVariable ($typeName) - optional
 - -PipelineVariable ($typeName) - optional
 - -ProgressAction ($typeName) - optional
+- -RuntimeIds ($typeName) - optional
 - -Verbose ($typeName) - optional
 - -Version ($typeName) - optional
 - -WarningAction ($typeName) - optional

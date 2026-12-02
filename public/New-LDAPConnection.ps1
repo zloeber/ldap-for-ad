@@ -19,7 +19,7 @@ function New-LdapConnection {
     $connection.SecureSocketLayer = $UseSsl
 
     try {
-        $connection.Connect($Server, $Port)
+        Wait-LdapTask ($connection.ConnectAsync($Server, $Port, [System.Threading.CancellationToken]::None))
     }
     catch {
         throw "Failed to connect to LDAP server '${Server}:$Port'. $($_.Exception.Message)"
@@ -27,7 +27,7 @@ function New-LdapConnection {
 
     if ($Credential) {
         try {
-            $connection.Bind($Credential.UserName, $Credential.GetNetworkCredential().Password)
+            Wait-LdapTask ($connection.BindAsync($Credential.UserName, $Credential.GetNetworkCredential().Password, [System.Threading.CancellationToken]::None))
         }
         catch {
             throw "Failed to bind to LDAP server '$Server' as '$($Credential.UserName)'. $($_.Exception.Message)"
@@ -35,7 +35,7 @@ function New-LdapConnection {
     }
     else {
         try {
-            $connection.Bind($null, $null)
+            Wait-LdapTask ($connection.BindAsync($null, $null, [System.Threading.CancellationToken]::None))
         }
         catch {
             throw "Failed anonymous bind to LDAP server '$Server'. $($_.Exception.Message)"

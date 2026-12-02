@@ -51,7 +51,7 @@ function Update-LdapADAccountPassword {
                 $ldapModification = [Novell.Directory.Ldap.LdapModification]::new([Novell.Directory.Ldap.LdapModification]::Replace, $ldapAttribute)
 
                 try {
-                    $Connection.Modify($userDn, $ldapModification) | Out-Null
+                    Wait-LdapTask ($Connection.ModifyAsync($userDn, $ldapModification, [System.Threading.CancellationToken]::None))
                     if ($ReturnPassword -and $generatedPassword) {
                         return $generatedPassword
                     }
